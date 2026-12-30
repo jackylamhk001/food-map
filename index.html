@@ -3,79 +3,137 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#b34700">
+<meta name="theme-color" content="#0d3b34">
 <title>美食地圖</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-  :root { color-scheme: light dark; --accent:#b34700; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
-         background:#faf7f2; color:#222; }
-  @media (prefers-color-scheme: dark) { body { background:#171512; color:#eee; } }
-  header { padding:16px; background:var(--accent); color:#fff; }
-  header h1 { margin:0; font-size:22px; }
-  header p { margin:4px 0 0; font-size:13px; opacity:.9; }
-  main { padding:16px; max-width:640px; margin:0 auto; }
-  button { font-size:16px; padding:12px 16px; border:0; border-radius:10px;
-           background:var(--accent); color:#fff; cursor:pointer; }
-  button:disabled { opacity:.55; }
-  #locateBtn { width:100%; }
-  .row { display:flex; gap:8px; margin-top:12px; }
-  .row input { flex:1; font-size:16px; padding:12px; border-radius:10px;
-               border:1px solid #bbb; min-width:0; }
-  .countRow { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:15px; }
-  .countRow .seg { display:flex; flex:1; border:1px solid var(--accent); border-radius:10px; overflow:hidden; }
-  .countRow .seg button { flex:1; background:transparent; color:var(--accent); border-radius:0; padding:10px 0; }
-  @media (prefers-color-scheme: dark) { .countRow .seg button { color:#ffab73; } }
-  .countRow .seg button[aria-pressed="true"] { background:var(--accent); color:#fff; }
-  #map { height:340px; margin-top:14px; border-radius:12px; z-index:0; }
-  .hint { font-size:13px; opacity:.75; margin-top:6px; }
-  #status { margin:14px 2px; font-size:14px; min-height:20px; }
-  .card { background:#fff; border-radius:12px; padding:14px; margin-bottom:10px;
-          box-shadow:0 1px 4px rgba(0,0,0,.08); cursor:pointer; }
-  @media (prefers-color-scheme: dark) { .card { background:#24211d; } }
-  .card.highlight { outline:2px solid var(--accent); }
-  .card h2 { margin:0 0 4px; font-size:17px; }
-  .meta { font-size:14px; color:#b34700; font-weight:600; }
-  @media (prefers-color-scheme: dark) { .meta { color:#ffab73; } }
-  .addr, .intro { font-size:14px; margin-top:4px; opacity:.85; }
-  .gmap { display:inline-block; margin-top:8px; font-size:14px; color:var(--accent); font-weight:600; }
-  @media (prefers-color-scheme: dark) { .gmap { color:#ffab73; } }
-  .numIcon { background:var(--accent); color:#fff; border-radius:50%; width:26px; height:26px;
-             line-height:26px; text-align:center; font-size:13px; font-weight:700;
-             border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.4); }
-  footer { padding:16px; font-size:12px; text-align:center; opacity:.7; }
+  :root{color-scheme:light dark;--accent:#e4572e;--green:#0d3b34;--bg:#faf7f2;--card:#fff;--text:#222}
+  @media(prefers-color-scheme:dark){:root{--accent:#ff7a4d;--bg:#171512;--card:#24211d;--text:#eee}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:14px 16px;background:var(--green);color:#fff}
+  header h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-size:13px;opacity:.92}
+  main{padding:14px 16px;max-width:680px;margin:0 auto}
+  .tip{font-size:14px;margin:0 0 12px}
+  button{font-size:16px;padding:11px 14px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+  button:disabled{opacity:.55}button.secondary{background:var(--green)}
+  #locateBtn{width:100%}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row input{flex:1;font-size:16px;padding:11px;border-radius:10px;border:1px solid #bbb;min-width:0;background:var(--card);color:var(--text)}
+  .countRow{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px}
+  .seg{display:flex;flex:1;border:1px solid var(--accent);border-radius:10px;overflow:hidden}
+  .seg button{flex:1;background:transparent;color:var(--accent);border-radius:0;padding:9px 0}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+  #mapWrap{position:relative;margin-top:12px}
+  #map{height:46vh;min-height:300px;border-radius:14px;overflow:hidden}
+  #placePin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);z-index:5;display:none;pointer-events:none}
+  #placePin.on{display:block}
+  .centerPin{width:34px;height:34px;border-radius:50%;background:#e4572e;border:3px solid #fff;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  @media(prefers-color-scheme:dark){.centerPin{background:#ff7a4d}}
+  .restPin{width:26px;height:26px;border-radius:50%;background:#0d3b34;border:2px solid #fff;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.45);
+    cursor:pointer;transition:width .15s,height .15s,background .15s}
+  .restPin.selected{width:32px;height:32px;background:#e4572e;font-size:14px}
+  @media(prefers-color-scheme:dark){.restPin.selected{background:#ff7a4d}}
+  .mapBtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .mapBtns button{flex:1;min-width:130px}
+  #placePanel{display:none;margin-top:10px;background:var(--card);border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  #placePanel.on{display:block}
+  #placePanel .hint{margin:0 0 10px}
+  .pad{display:grid;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center;margin:8px 0}
+  .pad button{padding:10px 0;background:var(--green)}
+  .pad .sp{visibility:hidden}
+  .panelRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .panelRow .seg{flex:1;min-width:150px}
+  #confirmBtn{width:100%;margin-top:10px}
+  .hint{font-size:13px;opacity:.78;margin-top:6px}
+  #status{margin:14px 2px 8px;font-size:14px;min-height:20px}
+  #status.error{color:#c0392b;font-weight:600}
+  #listTitle{font-size:18px;margin:10px 0 8px;display:none}
+  .controls{display:none;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .controls.on{display:flex}
+  .controls select{flex:1;min-width:130px;font-size:15px;padding:10px;border-radius:10px;border:1px solid #bbb;background:var(--card);color:var(--text)}
+  .sortSeg{display:flex;width:100%;border:1px solid var(--green);border-radius:10px;overflow:hidden}
+  .sortSeg button{flex:1;background:transparent;color:var(--green);border-radius:0;padding:9px 2px;font-size:14px}
+  @media(prefers-color-scheme:dark){.sortSeg{border-color:#7fc8bc}.sortSeg button{color:#7fc8bc}}
+  .sortSeg button[aria-pressed="true"]{background:var(--green);color:#fff}
+  .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:pointer}
+  .card.highlight{outline:2px solid var(--accent)}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .meta{font-size:14px;color:var(--accent);font-weight:600}
+  .addr,.intro,.detail{font-size:14px;margin-top:4px;opacity:.88}
+  .detail{display:none}.card.highlight .detail{display:block}
+  .links{display:flex;gap:14px;flex-wrap:wrap}
+  .gmap{display:inline-block;margin-top:8px;font-size:14px;color:var(--accent);font-weight:600}
+  footer{padding:16px;font-size:12px;text-align:center;opacity:.7}
+  .maplibregl-ctrl-attrib{font-size:10px}
 </style>
 </head>
 <body>
-<header>
-  <h1>美食地圖</h1>
-  <p>搵你附近 1 公里內嘅餐廳</p>
-</header>
+<header><h1>美食地圖</h1><p>搵你附近 1 公里內嘅餐廳</p></header>
 <main>
+  <p class="tip">建議：喺 Google Maps 搵咗地址或座標抄過嚟，比較易睇。</p>
   <button id="locateBtn" type="button">用手機定位搜尋</button>
   <div class="row">
-    <input id="addressInput" type="search" placeholder="地址／座標／Google Maps 連結／Plus Code" autocomplete="off">
+    <input id="addressInput" type="search" placeholder="地址／座標 (22.3158210, 114.1727945)／地圖連結" autocomplete="off">
     <button id="addressBtn" type="button">搜尋</button>
   </div>
-  <div class="countRow">
-    <span>顯示</span>
+  <div class="countRow"><span>顯示</span>
     <div class="seg" role="group" aria-label="顯示間數">
       <button type="button" data-count="20" aria-pressed="false">20 間</button>
       <button type="button" data-count="40" aria-pressed="true">40 間</button>
       <button type="button" data-count="100" aria-pressed="false">100 間</button>
     </div>
   </div>
-  <div id="map" aria-label="地圖"></div>
-  <div class="hint">拖動地圖中心 pin，或者撳地圖任何位置，就可以搜尋嗰度附近。</div>
+  <div id="mapWrap">
+    <div id="map" aria-label="地圖"></div>
+    <div id="placePin"><div class="centerPin">新</div></div>
+  </div>
+  <div class="mapBtns">
+    <button id="placeBtn" type="button" class="secondary">喺地圖放點</button>
+    <button id="returnBtn" type="button" class="secondary">返回中心點</button>
+  </div>
+  <section id="placePanel" aria-label="放點模式">
+    <p class="hint">拖地圖移位，針鎖喺畫面中心；輕撳地圖針會跳去嗰點。期間唔會搜尋，撳確認先搜。</p>
+    <div class="panelRow">
+      <div class="seg" role="group" aria-label="微調距離">
+        <button type="button" data-step="10" aria-pressed="false">10 米</button>
+        <button type="button" data-step="100" aria-pressed="true">100 米</button>
+      </div>
+      <button type="button" id="zoomOut" class="secondary" aria-label="縮小">－</button>
+      <button type="button" id="zoomIn" class="secondary" aria-label="放大">＋</button>
+    </div>
+    <div class="pad">
+      <span class="sp"></span><button type="button" data-dir="n" aria-label="向北">↑</button><span class="sp"></span>
+      <button type="button" data-dir="w" aria-label="向西">←</button><span class="sp"></span><button type="button" data-dir="e" aria-label="向東">→</button>
+      <span class="sp"></span><button type="button" data-dir="s" aria-label="向南">↓</button><span class="sp"></span>
+    </div>
+    <div class="panelRow">
+      <button type="button" id="cancelPlace" class="secondary" style="flex:1">取消</button>
+    </div>
+    <button type="button" id="confirmBtn">確認中心點並搜尋</button>
+  </section>
   <div id="status" role="status"></div>
+  <h2 id="listTitle"></h2>
+  <div class="controls" id="controls">
+    <div class="sortSeg" role="group" aria-label="排序">
+      <button type="button" data-sort="rating" aria-pressed="true">分數高至低</button>
+      <button type="button" data-sort="reviews" aria-pressed="false">評論多至少</button>
+      <button type="button" data-sort="distance" aria-pressed="false">距離近到遠</button>
+    </div>
+    <select id="cuisineFilter" aria-label="菜式篩選"><option value="">全部菜式</option></select>
+    <select id="priceFilter" aria-label="價錢篩選">
+      <option value="">全部價錢</option><option value="平">平</option><option value="中等">中等</option>
+      <option value="較貴">較貴</option><option value="貴">貴</option><option value="未有價錢資料">未有價錢資料</option>
+    </select>
+  </div>
   <div id="list"></div>
 </main>
-<footer>
-  餐廳資料：Google Places<br>
-  地圖及地址搜尋：© OpenStreetMap contributors
-</footer>
+<footer>餐廳資料：Google Places<br>地圖及地址搜尋：© OpenStreetMap contributors</footer>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
