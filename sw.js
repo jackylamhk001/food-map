@@ -1,6 +1,6 @@
 "use strict";
 // 只快取程式外殼，唔快取搜尋結果（結果快取由 Worker 做 24 小時）
-const CACHE = "food-map-shell-v3";
+const CACHE = "food-map-shell-v4";
 const SHELL = ["./", "index.html", "app.js", "config.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", (e) => {

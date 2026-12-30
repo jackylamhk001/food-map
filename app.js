@@ -7,14 +7,13 @@ let selectedCount=40,sortMode="rating",allPlaces=[],viewPlaces=[],selectedIndex=
 let center={lat:22.3193,lng:114.1694},placing=false,stepM=100,map=null,centerMarker=null,placeMarkers=[],placeCards=[];
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-// ---------- 地圖：MapLibre + OSM 連續圖磚 ----------
+// ---------- 地圖：MapLibre vector style（OpenFreeMap Liberty，OSM 數據） ----------
 function centerPinEl(label){const d=document.createElement("div");d.className="centerPin";d.textContent=label;return d;}
 function initMap(){
   if(typeof maplibregl==="undefined"){$("map").textContent="地圖載入唔到（OpenStreetMap 後備地圖未能載入），仍可用定位／地址搜尋。";return;}
   map=new maplibregl.Map({container:"map",center:[center.lng,center.lat],zoom:15,minZoom:10,maxZoom:18,
-    attributionControl:{compact:true},
-    style:{version:8,sources:{osm:{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"© OpenStreetMap contributors"}},
-    layers:[{id:"osm",type:"raster",source:"osm"}]}});
+    attributionControl:{compact:true,customAttribution:"© OpenStreetMap contributors · OpenFreeMap"},
+    style:"https://tiles.openfreemap.org/styles/liberty"});
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
   centerMarker=new maplibregl.Marker({element:centerPinEl("◎"),anchor:"bottom"}).setLngLat([center.lng,center.lat]).addTo(map);
   // 輕撳（移動≤8px）：放點模式針跳去嗰點；一般模式撳空白清選中
